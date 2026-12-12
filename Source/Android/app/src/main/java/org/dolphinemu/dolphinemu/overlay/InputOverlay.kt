@@ -82,14 +82,15 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
     }
 
     fun initTouchPointer() {
-        // Check if we have all the data we need yet
-        val aspectRatioAvailable = NativeLibrary.IsRunning()
-        if (!aspectRatioAvailable || surfacePosition == null)
-            return
+        // Drop any pointer created for an earlier controller or emulation session.
+        overlayPointer = null
 
-        // Check if there's any point in running the pointer code
-        if (!NativeLibrary.IsEmulatingWii())
+        // The pointer needs a valid emulation surface and a running Wii title.
+        if (!NativeLibrary.IsRunning() || surfacePosition == null ||
+            !NativeLibrary.IsEmulatingWii()
+        ) {
             return
+        }
 
         var doubleTapButton = IntSetting.MAIN_DOUBLE_TAP_BUTTON.int
 
@@ -1050,6 +1051,10 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
         }
 
         isFirstRun = false
+
+        // Controller index is selected above. Initialize IR only after it is known and the
+        // emulated title is running; setSurfacePosition may have run before boot completed.
+        initTouchPointer()
         invalidate()
     }
 
