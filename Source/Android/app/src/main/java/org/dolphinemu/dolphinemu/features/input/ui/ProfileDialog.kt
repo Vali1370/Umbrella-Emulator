@@ -7,13 +7,18 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
+import androidx.appcompat.app.AlertDialog
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 import com.google.android.material.divider.MaterialDividerItemDecoration
+import org.dolphinemu.dolphinemu.databinding.DialogAdvancedMappingBinding
 import org.dolphinemu.dolphinemu.databinding.DialogInputProfilesBinding
 import org.dolphinemu.dolphinemu.features.settings.ui.MenuTag
 import org.dolphinemu.dolphinemu.features.settings.ui.SettingsActivityView
+import org.dolphinemu.dolphinemu.features.input.model.controlleremu.ControlGroup
+import org.dolphinemu.dolphinemu.features.input.model.controlleremu.ControlReference
+import org.dolphinemu.dolphinemu.features.input.model.controlleremu.EmulatedController
 import org.dolphinemu.dolphinemu.features.input.model.controlleremu.UmbrellaWiimoteSetup
 import org.dolphinemu.dolphinemu.utils.SerializableHelper.serializable
 
@@ -62,6 +67,11 @@ class ProfileDialog : BottomSheetDialogFragment() {
                     ).show()
                 }
             }
+
+            binding.umbrellaRightStick.visibility = View.VISIBLE
+            binding.umbrellaRightStick.setOnClickListener {
+                startRightStickBinding()
+            }
         }
 
         binding.profileList.adapter = ProfileAdapter(requireContext(), presenter)
@@ -72,6 +82,87 @@ class ProfileDialog : BottomSheetDialogFragment() {
 
         BottomSheetBehavior.from<View>(view.parent as View).state =
             BottomSheetBehavior.STATE_EXPANDED
+    }
+
+    private fun startRightStickBinding() {
+        val controller = EmulatedController.getWiimote(menuTag.subType)
+        val cursor = (0 until controller.getGroupCount())
+            .asSequence()
+            .map { controller.getGroup(it) }
+            .firstOrNull { it.getGroupType() == ControlGroup.TYPE_CURSOR }
+
+        if (cursor == null || cursor.getControlCount() < 4) {
+            Toast.makeText(
+                requireContext(),
+                R.string.umbrella_right_stick_failed,
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        val references = (0 until 4).map {
+            cursor.getControl(it).getControlReference()
+        }
+        if (references.any { !it.isInput() }) {
+            Toast.makeText(
+                requireContext(),
+                R.string.umbrella_right_stick_failed,
+                Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+
+        showRightStickBindingStep(controller, references, MutableList(4) { references[it].getExpression() }, 0)
+    }
+
+    private fun showRightStickBindingStep(
+        controller: EmulatedController,
+        references: List<ControlReference>,
+        expressions: MutableList<String>,
+        step: Int
+    ) {
+        val title = when (step) {
+            0 -> R.string.umbrella_bind_up
+            1 -> R.string.umbrella_bind_down
+            2 -> R.string.umbrella_bind_left
+            else -> R.string.umbrella_bind_right
+        }
+        val mappingBinding = DialogAdvancedMappingBinding.inflate(layoutInflater)
+        val mappingDialog = AdvancedMappingDialog(
+            requireContext(),
+            mappingBinding,
+            references[step],
+            controller
+        )
+        mappingDialog.setTitle(title)
+        mappingDialog.setButton(AlertDialog.BUTTON_POSITIVE, getString(android.R.string.ok)) { _, _ ->
+            expressions[step] = mappingDialog.expression
+            if (step < references.lastIndex) {
+                showRightStickBindingStep(controller, references, expressions, step + 1)
+            } else {
+                val saved = UmbrellaWiimoteSetup.configureRightStickAndSave(
+                    menuTag.subType,
+                    expressions
+                )
+                if (saved) {
+                    (requireActivity() as SettingsActivityView).onControllerSettingsChanged()
+                    Toast.makeText(
+                        requireContext(),
+                        R.string.umbrella_right_stick_success,
+                        Toast.LENGTH_SHORT
+                    ).show()
+                    dismiss()
+                } else {
+                    Toast.makeText(
+                        requireContext(),
+                        R.string.umbrella_right_stick_failed,
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
+        }
+        mappingDialog.setButton(AlertDialog.BUTTON_NEGATIVE, getString(android.R.string.cancel), null)
+        mappingDialog.show()
     }
 
     override fun onDestroyView() {
