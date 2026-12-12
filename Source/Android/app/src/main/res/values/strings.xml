@@ -1080,4 +1080,8 @@ It can efficiently compress both junk data and encrypted Wii data.
     <string name="umbrella_bind_right">Right Stick — Right</string>
     <string name="umbrella_right_stick_success">Right-stick aiming bindings saved.</string>
     <string name="umbrella_right_stick_failed">Could not apply the right-stick bindings.</string>
+    <string name="umbrella_motion_aiming_toggle">Toggle gyro aiming</string>
+    <string name="umbrella_motion_aiming_enabled">Gyro aiming enabled and saved. Touch aiming may be unavailable while motion aiming is active.</string>
+    <string name="umbrella_motion_aiming_disabled">Gyro aiming disabled and saved. Touch aiming remains available.</string>
+    <string name="umbrella_motion_aiming_failed">Could not change the gyro aiming setting.</string>
 </resources>
