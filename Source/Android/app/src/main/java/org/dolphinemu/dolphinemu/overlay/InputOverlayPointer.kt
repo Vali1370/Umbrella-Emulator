@@ -122,6 +122,15 @@ class InputOverlayPointer(
         x = 0.0f
     }
 
+    fun cancel() {
+        trackId = -1
+        x = 0.0f
+        y = 0.0f
+        oldX = 0.0f
+        oldY = 0.0f
+        doubleTap = false
+    }
+
     fun setMode(mode: Int) {
         this.mode = mode
         if (mode == MODE_DRAG)
