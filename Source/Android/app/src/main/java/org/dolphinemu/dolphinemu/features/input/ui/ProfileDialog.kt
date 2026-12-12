@@ -72,6 +72,44 @@ class ProfileDialog : BottomSheetDialogFragment() {
             binding.umbrellaRightStick.setOnClickListener {
                 startRightStickBinding()
             }
+
+            binding.umbrellaMotionAiming.visibility = View.VISIBLE
+            binding.umbrellaMotionAiming.setOnClickListener {
+                val controller = EmulatedController.getWiimote(menuTag.subType)
+                val motionCursor = (0 until controller.getGroupCount())
+                    .asSequence()
+                    .map { controller.getGroup(it) }
+                    .firstOrNull { it.getGroupType() == ControlGroup.TYPE_IMU_CURSOR }
+                if (motionCursor == null) {
+                    Toast.makeText(
+                        requireContext(),
+                        R.string.umbrella_motion_aiming_failed,
+                        Toast.LENGTH_LONG
+                    ).show()
+                    return@setOnClickListener
+                }
+
+                val enable = !motionCursor.getEnabled()
+                val saved = UmbrellaWiimoteSetup.configureMotionAimingAndSave(
+                    menuTag.subType,
+                    enable
+                )
+                if (saved) {
+                    (requireActivity() as SettingsActivityView).onControllerSettingsChanged()
+                    Toast.makeText(
+                        requireContext(),
+                        if (enable) R.string.umbrella_motion_aiming_enabled
+                        else R.string.umbrella_motion_aiming_disabled,
+                        Toast.LENGTH_LONG
+                    ).show()
+                } else {
+                    Toast.makeText(
+                        requireContext(),
+                        R.string.umbrella_motion_aiming_failed,
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            }
         }
 
         binding.profileList.adapter = ProfileAdapter(requireContext(), presenter)
