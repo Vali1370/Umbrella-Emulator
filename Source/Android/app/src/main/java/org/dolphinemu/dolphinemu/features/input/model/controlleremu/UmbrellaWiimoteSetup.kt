@@ -151,9 +151,20 @@ object UmbrellaWiimoteSetup {
         }
 
         val controller = EmulatedController.getWiimote(controllerIndex)
-        if (!applyRightStickBindings(controller, expressions)) {
+        val cursor = (0 until controller.getGroupCount())
+            .asSequence()
+            .map { controller.getGroup(it) }
+            .firstOrNull { it.getGroupType() == ControlGroup.TYPE_CURSOR }
+            ?: return false
+        if (cursor.getControlCount() < CURSOR_DIRECTION_COUNT) {
             return false
         }
+        val references = (0 until CURSOR_DIRECTION_COUNT)
+            .map { cursor.getControl(it).getControlReference() }
+        if (references.any { !it.isInput() }) {
+            return false
+        }
+        val previousExpressions = references.map { it.getExpression() }
 
         return try {
             val directory = File(controller.getUserProfileDirectoryPath())
@@ -161,10 +172,25 @@ object UmbrellaWiimoteSetup {
                 return false
             }
 
+            if (!applyRightStickBindings(controller, expressions)) {
+                return false
+            }
+
             val profile = File(directory, "$safeName.ini")
             saveProfile(controller, profile.absolutePath)
-            profile.isFile && profile.length() > 0L
+            val saved = profile.isFile && profile.length() > 0L
+            if (!saved) {
+                references.forEachIndexed { index, reference ->
+                    reference.setExpression(previousExpressions[index])
+                    controller.updateSingleControlReference(reference)
+                }
+            }
+            saved
         } catch (_: Exception) {
+            references.forEachIndexed { index, reference ->
+                reference.setExpression(previousExpressions[index])
+                controller.updateSingleControlReference(reference)
+            }
             false
         }
     }
