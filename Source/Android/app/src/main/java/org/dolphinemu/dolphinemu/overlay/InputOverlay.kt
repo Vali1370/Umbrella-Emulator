@@ -171,9 +171,13 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
                 InputOverrider.setControlState(controllerIndex, joystick.yControl, 0.0)
             }
 
-            overlayPointer?.cancel()
-            InputOverrider.setControlState(controllerIndex, ControlId.WIIMOTE_IR_X, 0.0)
-            InputOverrider.setControlState(controllerIndex, ControlId.WIIMOTE_IR_Y, 0.0)
+            // Only release IR controls when this overlay actually owns a Wii pointer.
+            // GameCube overlays can also receive ACTION_CANCEL.
+            overlayPointer?.let {
+                it.cancel()
+                InputOverrider.setControlState(controllerIndex, ControlId.WIIMOTE_IR_X, 0.0)
+                InputOverrider.setControlState(controllerIndex, ControlId.WIIMOTE_IR_Y, 0.0)
+            }
             invalidate()
             return true
         }
