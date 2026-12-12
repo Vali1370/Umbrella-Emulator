@@ -1,0 +1,56 @@
+{
+  "profileVersion": 1,
+  "profileId": "resident-evil-umbrella-chronicles",
+  "displayName": "Resident Evil: The Umbrella Chronicles",
+  "target": {
+    "platform": "Wii",
+    "controller": "Wii Remote",
+    "extension": "Nunchuk"
+  },
+  "aim": {
+    "sourcePriority": ["touch", "mouse", "gamepad-right-stick", "motion"],
+    "mode": "absolute-screen-pointer",
+    "invertX": false,
+    "invertY": false,
+    "sensitivityX": 1.0,
+    "sensitivityY": 1.0,
+    "smoothing": 0.12,
+    "deadZone": 0.08,
+    "recenterGesture": "two-finger-tap",
+    "clampToGameViewport": true
+  },
+  "actions": {
+    "fire": ["touch-button-a", "mouse-left", "gamepad-right-trigger", "gamepad-south"],
+    "reload": ["touch-button-reload", "mouse-right", "gamepad-west"],
+    "secondaryAction": ["touch-button-b", "gamepad-east"],
+    "pause": ["android-back", "gamepad-start"],
+    "quickTurnOrContext": ["touch-button-context", "gamepad-north"],
+    "nunchukMove": {
+      "source": "gamepad-left-stick",
+      "deadZone": 0.16
+    }
+  },
+  "touchLayout": {
+    "preset": "landscape-two-thumb",
+    "leftCluster": ["virtual-nunchuk-stick", "reload"],
+    "rightCluster": ["aim-area", "fire", "secondaryAction", "context"],
+    "showRecenterButton": true,
+    "showPauseButton": true,
+    "allowButtonResize": true,
+    "allowButtonOpacity": true
+  },
+  "motion": {
+    "enabledByDefault": false,
+    "sensorPreference": ["game-rotation-vector", "gyroscope", "accelerometer"],
+    "requireCalibration": true,
+    "recenterOnEnable": true,
+    "gyroSensitivity": 1.0,
+    "driftCorrection": true,
+    "fallbackToTouchWhenUnavailable": true
+  },
+  "notes": [
+    "This is a proposed logical profile specification, not yet an importable Dolphin controller profile.",
+    "The final adapter must map these logical actions to the exact emulated Wii Remote/Nunchuk controls in the checked-out Dolphin revision.",
+    "Verify the game's own control scheme and adjust action bindings in a real gameplay test."
+  ]
+}
