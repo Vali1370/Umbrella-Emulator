@@ -229,9 +229,6 @@ object UmbrellaWiimoteSetup {
             }
 
             motionCursor.setEnabled(enabled)
-            controller.updateSingleControlReference(
-                motionCursor.getControl(0).getControlReference()
-            )
             val profile = File(directory, "$safeName.ini")
             saveProfile(controller, profile.absolutePath)
             val saved = profile.isFile && profile.length() > 0L
