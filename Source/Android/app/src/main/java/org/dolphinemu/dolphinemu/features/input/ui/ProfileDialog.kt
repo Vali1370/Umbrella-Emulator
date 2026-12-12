@@ -134,6 +134,7 @@ class ProfileDialog : BottomSheetDialogFragment() {
             references[step],
             controller
         )
+        mappingDialog.setView(mappingBinding.root)
         mappingDialog.setTitle(title)
         mappingDialog.setButton(AlertDialog.BUTTON_POSITIVE, getString(android.R.string.ok)) { _, _ ->
             expressions[step] = mappingDialog.expression
