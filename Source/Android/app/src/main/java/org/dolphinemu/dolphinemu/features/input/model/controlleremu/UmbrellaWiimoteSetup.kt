@@ -114,6 +114,7 @@ object UmbrellaWiimoteSetup {
                 // Restore every reference in case a later expression was invalid.
                 references.indices.forEach { restoreIndex ->
                     references[restoreIndex].setExpression(previousExpressions[restoreIndex])
+                    controller.updateSingleControlReference(references[restoreIndex])
                 }
                 return false
             }
