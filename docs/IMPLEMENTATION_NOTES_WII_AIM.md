@@ -22,17 +22,32 @@ Relevant source files:
 - `Source/Android/app/src/main/java/org/dolphinemu/dolphinemu/features/input/model/ControllerInterface.kt`
 - `Source/Android/app/src/main/java/org/dolphinemu/dolphinemu/features/input/model/controlleremu/EmulatedController.kt`
 
+## Android input paths verified in this fork
+
+The Android side already has two separate, working-by-design input routes in source:
+
+- **Touch IR pointer:** `overlay/InputOverlay.kt` creates an `InputOverlayPointer` only while a Wii title is running and a valid emulation surface is known. It forwards the pointer's normalized X/Y values through `InputOverrider.setControlState` to `WIIMOTE_IR_X` and `WIIMOTE_IR_Y`. The pointer accounts for the emulated game's aspect ratio and letterbox/pillarbox bars. Its modes are disabled, follow, and drag.
+- **Motion sensors:** `features/input/model/DolphinSensorEventListener.kt` registers the Android gyroscope and rotation-vector sensors, rotates device-coordinate axes for screen orientation, and forwards sensor values through `ControllerInterface.dispatchSensorEvent` to native input. This is Dolphin's generic sensor-input path; it is not yet a custom Umbrella-only camera mapper.
+- **Physical gamepads/mice:** `EmulationActivity.dispatchGenericMotionEvent` forwards generic motion events to `ControllerInterface.dispatchGenericMotionEvent` when the menu is closed. Their actual behavior depends on Dolphin's native device mappings; this does not establish an absolute mouse-to-IR bridge by itself.
+- **Right stick:** the Umbrella setup UI maps the selected four directional expressions onto the existing Wii Remote Cursor controls. With Cursor relative input enabled, Dolphin performs pointer accumulation natively.
+
+### Integration decision
+
+Do not wire `UmbrellaAimMapper` into the current touch or sensor path as a second source of IR state. The touch pointer already writes the native IR controls, and the sensor listener already feeds Dolphin's sensor devices. A parallel mapper would risk competing writes and mismatched coordinate conventions.
+
+The next implementation step for motion aiming is to expose and validate a Dolphin input profile mapping from the Android gyro/rotation-vector device to the Wii Remote's existing `IMUCursor`/motion-pointing controls. Keep touch IR and right-stick Cursor as independent fallbacks. Only add a custom mapper if testing proves the native motion-pointing route cannot provide the required behavior.
+
 ## Correct integration strategy
 
 Do not invent a separate camera protocol or try to inject fake camera points from Kotlin. The supported route is to configure the emulated Wii Remote's existing IR Cursor controls and let Dolphin produce its own emulated camera data.
 
 For a first reliable implementation:
 1. Use Wii Remote 1 with Nunchuk selected as the extension.
-2. Map touch/mouse absolute position to the IR Cursor's X/Y directions.
+2. Keep Android's existing touch IR pointer for touchscreen aiming; validate mouse separately before claiming absolute mouse-to-IR support.
 3. Map right-stick motion to the IR Cursor in relative mode, with an adjustable speed and dead zone.
 4. Keep fire/reload/action mappings in the existing Wii Remote Buttons group.
 5. Map left-stick movement to the Nunchuk stick group.
-6. Offer IMU pointing as an optional input mapping; retain touch and gamepad aiming as fallbacks.
+6. Offer the existing Android sensor devices as optional mappings to Dolphin's IMU pointing controls; retain touch and right-stick aiming as fallbacks.
 7. Save/load mappings through the existing EmulatedController profile methods, using Dolphin's INI profile format. Do not treat the JSON design profile as an importable Dolphin profile.
 
 ## Important implementation detail
