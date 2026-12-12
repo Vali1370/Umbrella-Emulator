@@ -1073,7 +1073,7 @@ It can efficiently compress both junk data and encrypted Wii data.
     <string name="umbrella_apply_profile">Apply Umbrella Chronicles setup</string>
     <string name="umbrella_setup_success">Umbrella Chronicles controller profile saved.</string>
     <string name="umbrella_setup_failed">Could not configure this Wii Remote. Check the controller type.</string>
-    <string name="umbrella_bind_right_stick">Bind Right Stick</string>
+    <string name="umbrella_bind_right_stick">Bind Stick / Relative Mouse</string>
     <string name="umbrella_bind_up">Right Stick — Up</string>
     <string name="umbrella_bind_down">Right Stick — Down</string>
     <string name="umbrella_bind_left">Right Stick — Left</string>
