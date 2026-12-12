@@ -2,6 +2,8 @@
 
 package org.dolphinemu.dolphinemu.features.input.model.controlleremu
 
+import java.io.File
+
 /**
  * Small setup helpers for the Umbrella Chronicles control profile.
  *
@@ -78,6 +80,37 @@ object UmbrellaWiimoteSetup {
         controller.saveProfile(profilePath)
     }
 
+    /**
+     * Configures Wii Remote 1 for the game and writes a normal Dolphin INI profile.
+     *
+     * The profile is saved in Dolphin's user profile directory for this controller.
+     * Returns false when the controller layout is incompatible or the file cannot be written.
+     */
+    @JvmStatic
+    fun configureAndSave(controllerIndex: Int, profileName: String = DEFAULT_PROFILE_NAME): Boolean {
+        val safeName = profileName.trim()
+            .replace(Regex("[^A-Za-z0-9 _-]"), "_")
+            .trim()
+        if (safeName.isEmpty()) {
+            return false
+        }
+
+        val controller = EmulatedController.getWiimote(controllerIndex)
+        if (!selectNunchuk(controller) || !enableRelativeAiming(controller)) {
+            return false
+        }
+
+        val directory = File(controller.getUserProfileDirectoryPath())
+        if (!directory.exists() && !directory.mkdirs()) {
+            return false
+        }
+
+        val profile = File(directory, "$safeName.ini")
+        saveProfile(controller, profile.absolutePath)
+        return profile.isFile && profile.length() > 0L
+    }
+
+    private const val DEFAULT_PROFILE_NAME = "Umbrella Chronicles"
     private const val NUNCHUK_ATTACHMENT_INDEX = 1
     private const val RELATIVE_INPUT_SETTING_INDEX = 3
     private const val AUTO_HIDE_SETTING_INDEX = 4
