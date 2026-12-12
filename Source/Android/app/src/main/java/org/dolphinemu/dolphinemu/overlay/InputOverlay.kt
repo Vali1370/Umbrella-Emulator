@@ -138,6 +138,46 @@ class InputOverlay(context: Context?, attrs: AttributeSet?) : SurfaceView(contex
         }
 
         val action = event.actionMasked
+        if (action == MotionEvent.ACTION_CANCEL) {
+            // Android can cancel a gesture when focus changes or the system takes over touch.
+            // Release every non-latching control so no virtual input remains stuck.
+            for (button in overlayButtons) {
+                if (button.trackId != -1) {
+                    if (!button.latching)
+                        button.setPressedState(false)
+                    InputOverrider.setControlState(
+                        controllerIndex, button.control,
+                        if (button.getPressedState()) 1.0 else 0.0
+                    )
+                    val analogControl = getAnalogControlForTrigger(button.control)
+                    if (analogControl >= 0)
+                        InputOverrider.setControlState(controllerIndex, analogControl, 0.0)
+                    button.trackId = -1
+                }
+            }
+
+            for (dpad in overlayDpads) {
+                if (dpad.trackId != -1) {
+                    for (i in 0 until 4)
+                        InputOverrider.setControlState(controllerIndex, dpad.getControl(i), 0.0)
+                    dpad.setState(InputOverlayDrawableDpad.STATE_DEFAULT)
+                    dpad.trackId = -1
+                }
+            }
+
+            for (joystick in overlayJoysticks) {
+                joystick.cancel()
+                InputOverrider.setControlState(controllerIndex, joystick.xControl, 0.0)
+                InputOverrider.setControlState(controllerIndex, joystick.yControl, 0.0)
+            }
+
+            overlayPointer?.cancel()
+            InputOverrider.setControlState(controllerIndex, ControlId.WIIMOTE_IR_X, 0.0)
+            InputOverrider.setControlState(controllerIndex, ControlId.WIIMOTE_IR_Y, 0.0)
+            invalidate()
+            return true
+        }
+
         val firstPointer = action != MotionEvent.ACTION_POINTER_DOWN &&
                 action != MotionEvent.ACTION_POINTER_UP
         val pointerIndex = if (firstPointer) 0 else event.actionIndex
