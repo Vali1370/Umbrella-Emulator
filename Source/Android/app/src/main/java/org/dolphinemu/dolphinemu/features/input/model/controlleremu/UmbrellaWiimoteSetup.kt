@@ -196,6 +196,56 @@ object UmbrellaWiimoteSetup {
     }
 
     /**
+     * Enables or disables Dolphin's built-in motion-based IR cursor and persists the profile.
+     *
+     * Android defaults this group to disabled because motion pointing can take priority over
+     * touch pointing. Keep it opt-in so touch remains the default/fallback.
+     */
+    @JvmStatic
+    fun configureMotionAimingAndSave(
+        controllerIndex: Int,
+        enabled: Boolean,
+        profileName: String = DEFAULT_PROFILE_NAME
+    ): Boolean {
+        val safeName = profileName.trim()
+            .replace(Regex("[^A-Za-z0-9 _-]"), "_")
+            .trim()
+        if (safeName.isEmpty()) {
+            return false
+        }
+
+        val controller = EmulatedController.getWiimote(controllerIndex)
+        val motionCursor = (0 until controller.getGroupCount())
+            .asSequence()
+            .map { controller.getGroup(it) }
+            .firstOrNull { it.getGroupType() == ControlGroup.TYPE_IMU_CURSOR }
+            ?: return false
+        val previousEnabled = motionCursor.getEnabled()
+
+        return try {
+            val directory = File(controller.getUserProfileDirectoryPath())
+            if (!directory.exists() && !directory.mkdirs()) {
+                return false
+            }
+
+            motionCursor.setEnabled(enabled)
+            controller.updateSingleControlReference(
+                motionCursor.getControl(0).getControlReference()
+            )
+            val profile = File(directory, "$safeName.ini")
+            saveProfile(controller, profile.absolutePath)
+            val saved = profile.isFile && profile.length() > 0L
+            if (!saved) {
+                motionCursor.setEnabled(previousEnabled)
+            }
+            saved
+        } catch (_: Exception) {
+            motionCursor.setEnabled(previousEnabled)
+            false
+        }
+    }
+
+    /**
      * Configures Wii Remote 1 for the game and writes a normal Dolphin INI profile.
      *
      * The profile is saved in Dolphin's user profile directory for this controller.
