@@ -166,6 +166,18 @@ class InputOverlayDrawableJoystick(
         return pressed
     }
 
+    fun cancel() {
+        trackId = -1
+        pressedState = false
+        x = 0f
+        y = 0f
+        outerBitmap.alpha = opacity
+        boundsBoxBitmap.alpha = 0
+        virtBounds = Rect(origBounds.left, origBounds.top, origBounds.right, origBounds.bottom)
+        bounds = Rect(origBounds.left, origBounds.top, origBounds.right, origBounds.bottom)
+        setInnerBounds()
+    }
+
     fun onConfigureTouch(event: MotionEvent) {
         when (event.action) {
             MotionEvent.ACTION_DOWN -> {
