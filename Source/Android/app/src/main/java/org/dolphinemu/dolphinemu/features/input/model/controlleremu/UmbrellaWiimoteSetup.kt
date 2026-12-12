@@ -71,6 +71,59 @@ object UmbrellaWiimoteSetup {
     }
 
     /**
+     * Applies the four directional bindings for Dolphin's Wii IR cursor.
+     *
+     * Expressions must be valid Dolphin input expressions in this order:
+     * up, down, left, right. The order matches Cursor.cpp's named directions;
+     * Cursor computes X as right-left and Y as up-down.
+     *
+     * This deliberately accepts expressions produced by Dolphin's existing advanced
+     * mapping UI instead of guessing Android gamepad axis names.
+     */
+    @JvmStatic
+    fun applyRightStickBindings(
+        controller: EmulatedController,
+        expressions: List<String>
+    ): Boolean {
+        if (expressions.size != CURSOR_DIRECTION_COUNT ||
+            expressions.any { it.isBlank() }
+        ) {
+            return false
+        }
+
+        val cursor = (0 until controller.getGroupCount())
+            .asSequence()
+            .map { controller.getGroup(it) }
+            .firstOrNull { it.getGroupType() == ControlGroup.TYPE_CURSOR }
+            ?: return false
+
+        if (cursor.getControlCount() < CURSOR_DIRECTION_COUNT) {
+            return false
+        }
+
+        val references = (0 until CURSOR_DIRECTION_COUNT)
+            .map { cursor.getControl(it).getControlReference() }
+
+        if (references.any { !it.isInput() }) {
+            return false
+        }
+
+        val previousExpressions = references.map { it.getExpression() }
+        for (index in references.indices) {
+            if (references[index].setExpression(expressions[index]) != null) {
+                // Restore every reference in case a later expression was invalid.
+                references.indices.forEach { restoreIndex ->
+                    references[restoreIndex].setExpression(previousExpressions[restoreIndex])
+                }
+                return false
+            }
+        }
+
+        references.forEach(controller::updateSingleControlReference)
+        return true
+    }
+
+    /**
      * Persists the controller through Dolphin's native INI profile implementation.
      * [profilePath] must be a path accepted by EmulatedController.saveProfile.
      */
@@ -114,4 +167,5 @@ object UmbrellaWiimoteSetup {
     private const val NUNCHUK_ATTACHMENT_INDEX = 1
     private const val RELATIVE_INPUT_SETTING_INDEX = 3
     private const val AUTO_HIDE_SETTING_INDEX = 4
+    private const val CURSOR_DIRECTION_COUNT = 4
 }
