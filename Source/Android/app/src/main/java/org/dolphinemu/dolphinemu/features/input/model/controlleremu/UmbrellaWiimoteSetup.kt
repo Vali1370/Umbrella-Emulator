@@ -135,6 +135,41 @@ object UmbrellaWiimoteSetup {
     }
 
     /**
+     * Applies the right-stick directional expressions and persists the Umbrella profile.
+     */
+    @JvmStatic
+    fun configureRightStickAndSave(
+        controllerIndex: Int,
+        expressions: List<String>,
+        profileName: String = DEFAULT_PROFILE_NAME
+    ): Boolean {
+        val safeName = profileName.trim()
+            .replace(Regex("[^A-Za-z0-9 _-]"), "_")
+            .trim()
+        if (safeName.isEmpty()) {
+            return false
+        }
+
+        val controller = EmulatedController.getWiimote(controllerIndex)
+        if (!applyRightStickBindings(controller, expressions)) {
+            return false
+        }
+
+        return try {
+            val directory = File(controller.getUserProfileDirectoryPath())
+            if (!directory.exists() && !directory.mkdirs()) {
+                return false
+            }
+
+            val profile = File(directory, "$safeName.ini")
+            saveProfile(controller, profile.absolutePath)
+            profile.isFile && profile.length() > 0L
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    /**
      * Configures Wii Remote 1 for the game and writes a normal Dolphin INI profile.
      *
      * The profile is saved in Dolphin's user profile directory for this controller.
